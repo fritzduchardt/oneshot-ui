@@ -368,13 +368,14 @@ function convertMarkdownCodeToHtml(content, mdPath) {
         .replace(/__(.+?)__/g, '<strong>$1</strong>')
         // regex: strikethrough (~~text~~)
         .replace(/~~(.+?)~~/g, '<del>$1</del>')
-        .replace(/(^|[^"'])(https?:\/\/[^\s<]+)/g, '$1<span class="link" content="$2">link</span>')
         // regex: prompt links [[text]](link)
         .replace(/\[\[(.*?)\]\]\((\w+:(?:[^()]|\([^()]*\))+)\)/g, '<span class="prompt-link" content="$2">$1</span>')
         // regex: prompt links [[text]]
         .replace(/\[\[(.*?)\]\]/g, '<span class="prompt-link" content="$1">$1</span>')
         // regex: links [text](text)
         .replace(/\[(.*?)\]\((\w+:(?:[^()]|\([^()]*\))+)\)/g, '<span class="link" content="$2">link</span>')
+        // regex: links https://blabla
+        .replace(/(^|[^"'])(https?:\/\/[^\s<]+)/g, '$1<span class="link" content="$2">link</span>')
         // regex: unordered list items
         .replace(/(?:^|(?<=<br\s*\/?>))\s*[-*+] (.+?)(?=<br\s*\/?>|$)/gm, '<li>$1</li>')
         // regex: wrap consecutive <li> into <ul>
