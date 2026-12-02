@@ -162,7 +162,7 @@ function convertMarkdownTablesToHtml(content) {
         const headerCells = headerCellsParsed
             .map((cell, i) => {
                 const styleAttr = buildStyleAttr(cell, i)
-                return `<th${styleAttr}>${convertMarkdownCodeToHtml(cell)}</th>`
+                return `<th${styleAttr}>${cell}</th>`
             })
             .join('')
 
@@ -181,7 +181,7 @@ function convertMarkdownTablesToHtml(content) {
                 const cells = cellsParsed
                     .map((cell, i) => {
                         const styleAttr = buildStyleAttr(cell, i)
-                        return `<td${styleAttr}>${convertMarkdownCodeToHtml(cell)}</td>`
+                        return `<td${styleAttr}>${cell}</td>`
                     })
                     .join('')
                 return `<tr>${cells}</tr>`
@@ -221,8 +221,6 @@ const CALLOUT_ICONS = {
     missing: '❌',
 }
 
-// Changed convertCallouts to manual line-by-line parsing to replace regex-based approach
-// Callout html snippets are stored as placeholders to prevent convertContentToHtml from processing them
 function convertCallouts(content, calloutBlocks, mdPath) {
     const lines = content.split('\n')
     const resultLines = []
@@ -264,7 +262,6 @@ function convertCallouts(content, calloutBlocks, mdPath) {
             const bodyText = bodyLines.join('\n').trim()
             let bodyHtml = convertMarkdownTablesToHtml(bodyText)
             bodyHtml = convertMarkdownCodeToHtml(bodyHtml, mdPath)
-            // Build callout html and store as placeholder to avoid re-processing by convertContentToHtml
             const html = `<div class="callout callout-${type}"><div class="callout-title"><span class="callout-icon">${icon}</span>${convertMarkdownCodeToHtml(title)}</div><div class="callout-body">${bodyHtml}</div></div>`
             const placeholder = `@@CALLOUTBLOCK${calloutBlocks.length}@@`
             calloutBlocks.push(html)
@@ -355,7 +352,7 @@ function convertMarkdownCodeToHtml(content, mdPath) {
         // regex: h2 heading
         .replace(/(?:^|(?<=<br\s*\/?>))(?:## )(.+?)(?=<br\s*\/?>|$)/gm, '<h2>$1</h2>')
         // regex: h1 heading
-        .replace(/(?:^|(?<=<br\s*\/?>))(?:# )(.+?)(?=<br\s*\/?>|$)/gm, '<h1>$1</h1>')
+        .replace(/(?<!\()(?<!\[)(?:^|(?<=<br\s*\/?>))(?:# )(.+?)(?=<br\s*\/?>|$)/gm, '<h1>$1</h1>')
         // regex: bold+italic (***text***)
         .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
         // regex: bold (**text**)
@@ -372,10 +369,10 @@ function convertMarkdownCodeToHtml(content, mdPath) {
         .replace(/\[\[(.*?)\]\]\((\w+:(?:[^()]|\([^()]*\))+)\)/g, '<span class="prompt-link" content="$2">$1</span>')
         // regex: prompt links [[text]]
         .replace(/\[\[(.*?)\]\]/g, '<span class="prompt-link" content="$1">$1</span>')
+        // fixed regex to ensure it only matches standalone URLs not enclosed in parentheses
+        .replace(/(?<!\()\b(https?:\/\/[^\s<\)]+)/g, '<span class="link" content="$1">link</span>')
         // regex: links [text](text)
-        .replace(/\[(.*?)\]\((\w+:(?:[^()]|\([^()]*\))+)\)/g, '<span class="link" content="$2">link</span>')
-        // regex: links https://blabla
-        .replace(/(^|[^"'])(https?:\/\/[^\s<]+)/g, '$1<span class="link" content="$2">link</span>')
+        .replace(/\[(.*?)\]\((\w+:(?:[^()]|\([^()]*\))+)\)/g, '<span class="link" content="$2">$1</span>')
         // regex: unordered list items
         .replace(/(?:^|(?<=<br\s*\/?>))\s*[-*+] (.+?)(?=<br\s*\/?>|$)/gm, '<li>$1</li>')
         // regex: wrap consecutive <li> into <ul>
@@ -390,7 +387,6 @@ function convertMarkdownCodeToHtml(content, mdPath) {
         .replace(/\n\n+/g, '</p><p>')
         // regex: trim plain lines that are not HTML tags
         .replace(/^(?!<[a-z])(.+)$/gm, (line) => line.trim() ? line : '')
-
     return content
 }
 
