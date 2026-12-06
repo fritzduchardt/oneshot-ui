@@ -1,5 +1,5 @@
 // sw.js
-export const APP_VERSION = "v1.3.24";
+export const APP_VERSION = "v1.3.25";
 const STATIC_CACHE_NAME = `static-${APP_VERSION}`;
 const STATIC_ASSETS = [
     "/index.html",
