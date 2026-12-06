@@ -325,18 +325,6 @@ function convertBlockquotes(content) {
 }
 
 function convertMarkdownCodeToHtml(content, mdPath) {
-    // improved link/image URL matching: URLs may now contain balanced parentheses, e.g. https://example.org/page_(details)
-    if (mdPath) {
-        if (mdPath.endsWith('.md')) {
-            mdPath = getMarkdownBasePath(mdPath)
-        }
-        const rand = Math.random() * 99999
-        // regex: pngs
-        content = content.replace(/!\[([^\]]*)\]\(((?:[^()]|\([^()]*\))+png)\)/g, (_, alt, src) => `<img class="md" alt="${alt}" src="${Config.API_URL}/image/${mdPath}/${src}?${rand}">`)
-    }
-    // regex: markdown links
-    content = content.replace(/\[([^\]]+)\]\(((?:[^()]|\([^()]*\))+md)\)/g, '<a target="_blank" title="$2" class="md" href="$2">$1</a>')
-
     content = content
         // block-level expressions also match when starting after a <br> tag
         // strip empty line block quotes
@@ -371,8 +359,10 @@ function convertMarkdownCodeToHtml(content, mdPath) {
         .replace(/\[\[(.*?)\]\]/g, '<span class="prompt-link" content="$1">$1</span>')
         // fixed regex to ensure it only matches standalone URLs not enclosed in parentheses
         .replace(/(?<!\()\b(https?:\/\/[^\s<\)]+)/g, '<span class="link" content="$1">link</span>')
+        // markdown links
+        .replace(/\[([^\]]+)\]\(((?:[^()]|\([^()]*\))+md)\)/g, '<a target="_blank" title="$2" class="md" href="$2">$1</a>')
         // regex: links [text](text)
-        .replace(/\[(.*?)\]\((\w+:(?:[^()]|\([^()]*\))+)\)/g, '<span class="link" content="$2">$1</span>')
+        .replace(/\[(.+?)\]\((\w+:(?:[^()]|\([^()]*\))+)\)/g, '<span class="link" content="$2">$1</span>')
         // regex: unordered list items
         .replace(/(?:^|(?<=<br\s*\/?>))\s*[-*+] (.+?)(?=<br\s*\/?>|$)/gm, '<li>$1</li>')
         // regex: wrap consecutive <li> into <ul>
@@ -387,6 +377,16 @@ function convertMarkdownCodeToHtml(content, mdPath) {
         .replace(/\n\n+/g, '</p><p>')
         // regex: trim plain lines that are not HTML tags
         .replace(/^(?!<[a-z])(.+)$/gm, (line) => line.trim() ? line : '')
+
+    // improved link/image URL matching: URLs may now contain balanced parentheses, e.g. https://example.org/page_(details)
+    if (mdPath) {
+        if (mdPath.endsWith('.md')) {
+            mdPath = getMarkdownBasePath(mdPath)
+        }
+        const rand = Math.random() * 99999
+        // regex: pngs
+        content = content.replace(/!\[\]\(((?:[^()]|\([^()]*\))+png)\)/g, (alt, src) => `<img class="md" alt="${alt}" src="${Config.API_URL}/image/${mdPath}/${src}?${rand}">`)
+    }
     return content
 }
 
